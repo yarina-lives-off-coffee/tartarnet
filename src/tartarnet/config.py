@@ -3,8 +3,6 @@ from dataclasses import dataclass, field
 
 @dataclass(frozen=True)
 class DNSConfig:
-    """DNS resolver configuration."""
-
     nameservers: tuple[str, ...] = ("1.1.1.1", "8.8.8.8")
     timeout: float = 3.0
     record_types: tuple[str, ...] = (
@@ -29,8 +27,6 @@ class DNSConfig:
 
 @dataclass(frozen=True)
 class TartarnetConfig:
-    """Main application configuration."""
-
     dns: DNSConfig = field(default_factory=DNSConfig)
 
 
