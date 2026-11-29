@@ -1,4 +1,5 @@
 from tartarnet.asn.lookup import ASNLookup
+from tartarnet.bgp import BGPLookup
 from tartarnet.cli.banner import display_banner
 from tartarnet.config import config
 from tartarnet.core.validator import (
@@ -85,6 +86,30 @@ def display_rdap_result(result) -> None:
     print(f"Response time: {result.response_time_ms:.2f} ms")
 
 
+def display_bgp_result(result) -> None:
+    print("\n" + "=" * 50)
+    print("BGP ROUTING INTELLIGENCE")
+    print("=" * 50)
+
+    if not result.success:
+        print(f"Lookup failed: {result.error}")
+        return
+
+    print(f"IP address: {result.query}")
+    print(f"BGP prefix: {result.prefix or 'Not available'}")
+
+    if result.asns:
+        print("Origin ASN(s):")
+
+        for asn in result.asns:
+            print(f"  AS{asn}")
+    else:
+        print("Origin ASN(s): Not available")
+
+    print(f"HTTP status: {result.status_code}")
+    print(f"Response time: {result.response_time_ms:.2f} ms")
+
+
 def display_asn_result(result) -> None:
     print("\n" + "=" * 50)
     print("ASN INTELLIGENCE")
@@ -129,6 +154,7 @@ def main() -> None:
 
         print("\n[*] DNS analysis completed.")
 
+
     elif result.target_type in (TargetType.IPV4, TargetType.IPV6):
         if result.classification == IPClassification.PUBLIC:
             print("\n[*] Starting IP RDAP analysis...")
@@ -138,9 +164,30 @@ def main() -> None:
 
             display_rdap_result(rdap_result)
 
+            print("\n[*] Starting BGP analysis...")
+
+            with BGPLookup() as client:
+                bgp_result = client.lookup(result.target)
+
+            display_bgp_result(bgp_result)
+
+            if bgp_result.success and bgp_result.asns:
+                print("\n[*] Starting origin ASN analysis...")
+
+                with ASNLookup() as client:
+                    for asn in bgp_result.asns:
+                        asn_result = client.lookup(asn)
+                        display_asn_result(asn_result)
+
+            else:
+                print(
+                    "\n[*] ASN analysis skipped: "
+                    "no origin ASN information available."
+                )
+
         else:
             print(
-                "\n[*] RDAP analysis skipped: "
+                "\n[*] RDAP and BGP analysis skipped: "
                 "IP address is not publicly routable."
             )
 
