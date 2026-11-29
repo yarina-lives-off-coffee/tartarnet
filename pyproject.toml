@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tartarnet"
+version = "0.1.0"
+description = "a modular network intelligence and infrastructure analysis platform"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "proprietary" }
+authors = [
+    { name = "me bro. i'm just a girl" }
+]
+keywords = [
+    "network-intelligence",
+    "network-analysis",
+    "cybersecurity",
+    "infrastructure",
+    "automation"
+]
+dependencies = [
+    "dnspython>=2.7.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "ruff>=0.9"
+]
+
+[project.scripts]
+tartarnet = "tartarnet.main:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra -q"
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "B",
+    "UP"
+]
