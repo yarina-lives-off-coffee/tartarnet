@@ -1,10 +1,10 @@
 # **tartarnet**
 
-tartarnet is a network intelligence and infrastructure analysis platform designed to collect, validate, and analyze network-related information.
+tartarnet is a network intelligence and infrastructure analysis platform designed to collect, validate, and analyze network-related information through DNS, RDAP, and external network intelligence APIs.
 
 i'm just a girl and i like building things myself and learning by doing.
 
-the project aims to provide useful insights into ip addresses, domains, network infrastructure, and potential security threats through a modular and extensible architecture.
+the project integrates RDAP services for IP address and ASN registration data, and the RIPEstat REST API for BGP routing information, providing insights into IP addresses, domains, network infrastructure, and routing relationships through a modular and extensible architecture.
 
 ## **current features**
 
@@ -18,11 +18,19 @@ A, AAAA, MX, NS, TXT and CNAME record resolution, bulk dns lookups, configurable
 
 ### *rdap intelligence*
 
-ip address registration lookup, rdap bootstrap discovery, registry server selection, registration data retrieval.
+ipv4 and ipv6 registration lookup, iana rdap bootstrap discovery, longest-prefix registry server selection, registry data retrieval, server fallback, response status and timing, bootstrap caching.
+
+### *asn intelligence*
+
+asn registration lookup, iana asn bootstrap discovery, as-number normalization, registry server selection, asn range matching, registration data retrieval, caching and fallback handling.
+
+### *bgp intelligence*
+
+bgp prefix lookup through ripestat, ipv4 and ipv6 prefix discovery, origin asn identification, routing information retrieval, http response status and error handling.
 
 ### *command-line interface*
 
-interactive target input, target validation before analysis, automatic dns analysis for valid domain names, ip address classification, structured analysis output, response time and error reporting.
+interactive target input, target validation before analysis, automatic dns analysis for valid domain names, automatic rdap and bgp analysis for public ip addresses, ip address classification, skipping external lookups for non-public addresses, structured analysis output, response time and error reporting.
 
 ## **requirements**
 
@@ -55,11 +63,13 @@ python -m tartarnet.main
 
 enter an ip address or domain name when prompted.
 
-tartarnet validates the input and determines the target type.
+tartarnet validates the input and determines the target type before starting the analysis.
 
-- ip addresses are validated and classified.
-- domain names are validated and passed to dns analysis.
+- ip addresses are validated and classified. public IP addresses are analyzed through RDAP for registration information and RIPEstat for BGP prefix and origin ASN data.
+- domain names are validated and passed to DNS analysis.
 - invalid targets are rejected before analysis.
+
+external lookups use RDAP services discovered through IANA bootstrap data and the RIPEstat REST API for BGP information.
 
 ## **testing**
 
@@ -77,7 +87,9 @@ ruff check .
 
 current test status:
 
-- 80 tests passed
+- 156 tests passed
+- ruff ok
+- debugged ok
 
 ## **development roadmap**
 
@@ -90,11 +102,12 @@ current test status:
 - [x] bulk dns resolution
 - [x] dns timeout and error handling
 - [x] dns response time measurement
-- [x] rdap lookup
-- [x] rdap bootstrap discovery
+- [x] rdap lookup for ip addresses
+- [x] rdap bootstrap discovery and registry selection
+- [x] asn registration lookup through rdap
+- [x] bgp prefix and origin asn lookup through ripestat
 - [x] interactive command-line interface
 - [x] configuration and automated tests
-- [ ] asn and network information
 - [ ] geolocation intelligence
 - [ ] threat intelligence integrations
 - [ ] json export and structured reporting
@@ -102,6 +115,7 @@ current test status:
 - [ ] api development
 - [ ] database integration
 - [ ] reporting and visualization
+- [ ] make it pretty-looking
 
 ## **project goals**
 
@@ -109,4 +123,4 @@ tartarnet is being developed as a modular platform with an emphasis on network i
 
 ## **license**
 
-license to be determined.
+tartarnet is licensed under the MIT License. see [LICENSE](LICENSE) for details.
