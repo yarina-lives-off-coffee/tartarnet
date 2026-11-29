@@ -79,11 +79,11 @@ def test_dns_config_is_immutable() -> None:
     dns_config = DNSConfig()
 
     with pytest.raises(FrozenInstanceError):
-        setattr(dns_config, "timeout", 5.0)
+        dns_config.timeout = 5.0
 
 
 def test_tartarnet_config_is_immutable() -> None:
     app_config = TartarnetConfig()
 
     with pytest.raises(FrozenInstanceError):
-        setattr(app_config, "dns", DNSConfig(timeout=5.0))
+        app_config.dns = DNSConfig(timeout=5.0)

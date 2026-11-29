@@ -20,7 +20,8 @@ keywords = [
     "automation"
 ]
 dependencies = [
-    "dnspython>=2.7.0"
+    "dnspython>=2.7.0",
+    "httpx>=0.27.0"
 ]
 
 [project.optional-dependencies]
