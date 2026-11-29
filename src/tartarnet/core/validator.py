@@ -3,12 +3,17 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 
+MAX_ASN = 4_294_967_295
+
+ASN_PATTERN = re.compile(r"^AS(\d+)$", re.IGNORECASE)
+
 
 class TargetType(StrEnum):
 
     IPV4 = "IPv4"
     IPV6 = "IPv6"
     DOMAIN = "Domain"
+    ASN = "ASN"
     INVALID = "Invalid"
 
 
@@ -31,6 +36,7 @@ class ValidationResult:
     is_valid: bool
     classification: IPClassification | None = None
     error: str | None = None
+    asn: int | None = None
 
 
 def classify_ip(
@@ -82,6 +88,36 @@ def validate_ip(target: str) -> ValidationResult:
         target_type=target_type,
         is_valid=True,
         classification=classify_ip(address),
+    )
+
+
+def validate_asn(target: str) -> ValidationResult:
+
+    match = ASN_PATTERN.fullmatch(target)
+
+    if not match:
+        return ValidationResult(
+            target=target,
+            target_type=TargetType.INVALID,
+            is_valid=False,
+            error="Invalid ASN format. Expected AS followed by a number.",
+        )
+
+    asn = int(match.group(1))
+
+    if not 0 <= asn <= MAX_ASN:
+        return ValidationResult(
+            target=target,
+            target_type=TargetType.INVALID,
+            is_valid=False,
+            error=f"ASN must be between 0 and {MAX_ASN}.",
+        )
+
+    return ValidationResult(
+        target=f"AS{asn}",
+        target_type=TargetType.ASN,
+        is_valid=True,
+        asn=asn,
     )
 
 
@@ -138,8 +174,8 @@ def validate_domain(target: str) -> ValidationResult:
     )
 
 
-
 def validate_target(target: str) -> ValidationResult:
+
     target = target.strip()
 
     if not target:
@@ -151,6 +187,7 @@ def validate_target(target: str) -> ValidationResult:
         )
 
     # check if target is valid ip. had bug here 28/11 12:30pm
+    #head hurts but i did it
     ip_result = validate_ip(target)
 
     if ip_result.is_valid:
@@ -164,5 +201,8 @@ def validate_target(target: str) -> ValidationResult:
             is_valid=False,
             error="invalid ipv4 address",
         )
+
+    if target.upper().startswith("AS") and "." not in target:
+        return validate_asn(target.upper())
 
     return validate_domain(target)

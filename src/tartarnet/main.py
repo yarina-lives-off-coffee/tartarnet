@@ -1,7 +1,13 @@
+from tartarnet.asn.lookup import ASNLookup
 from tartarnet.cli.banner import display_banner
 from tartarnet.config import config
-from tartarnet.core.validator import TargetType, validate_target
+from tartarnet.core.validator import (
+    IPClassification,
+    TargetType,
+    validate_target,
+)
 from tartarnet.dns.resolver import DNSResolver
+from tartarnet.rdap.client import RDAPClient
 
 
 def display_validation_result(result) -> None:
@@ -15,6 +21,9 @@ def display_validation_result(result) -> None:
 
     if result.classification:
         print(f"Classification: {result.classification.value}")
+
+    if result.asn is not None:
+        print(f"ASN: AS{result.asn}")
 
     if result.error:
         print(f"Error: {result.error}")
@@ -42,11 +51,64 @@ def display_dns_results(results: dict) -> None:
         print(f"  Response time: {result.response_time_ms:.2f} ms")
 
 
+def display_rdap_result(result) -> None:
+    print("\n" + "=" * 50)
+    print("IP REGISTRATION INTELLIGENCE")
+    print("=" * 50)
+
+    if not result.success:
+        print(f"Lookup failed: {result.error}")
+        return
+
+    data = result.data or {}
+
+    print(f"Query: {result.query}")
+    print(f"RDAP server: {result.rdap_server}")
+    print(f"HTTP status: {result.status_code}")
+
+    fields = {
+        "Network name": "name",
+        "Handle": "handle",
+        "IP version": "ipVersion",
+        "Start address": "startAddress",
+        "End address": "endAddress",
+        "Country": "country",
+        "Parent handle": "parentHandle",
+    }
+
+    for label, key in fields.items():
+        value = data.get(key)
+
+        if value is not None:
+            print(f"{label}: {value}")
+
+    print(f"Response time: {result.response_time_ms:.2f} ms")
+
+
+def display_asn_result(result) -> None:
+    print("\n" + "=" * 50)
+    print("ASN INTELLIGENCE")
+    print("=" * 50)
+
+    if not result.success:
+        print(f"Lookup failed: {result.error}")
+        return
+
+    print(f"ASN: AS{result.asn}")
+    print(f"Network name: {result.name or 'Not available'}")
+    print(f"Country: {result.country or 'Not available'}")
+    print(f"Start ASN: {result.start_autnum or 'Not available'}")
+    print(f"End ASN: {result.end_autnum or 'Not available'}")
+    print(f"RDAP server: {result.rdap_server}")
+    print(f"HTTP status: {result.status_code}")
+    print(f"Response time: {result.response_time_ms:.2f} ms")
+
+
 def main() -> None:
     display_banner()
 
     target = input(
-        "\nEnter an IP address or domain: "
+        "\nEnter an IP address, domain or ASN: "
     ).strip()
 
     result = validate_target(target)
@@ -67,8 +129,28 @@ def main() -> None:
 
         print("\n[*] DNS analysis completed.")
 
-    else:
-        print("\n[*] DNS analysis skipped: target is an IP address.")
+    elif result.target_type in (TargetType.IPV4, TargetType.IPV6):
+        if result.classification == IPClassification.PUBLIC:
+            print("\n[*] Starting IP RDAP analysis...")
+
+            with RDAPClient() as client:
+                rdap_result = client.lookup(result.target)
+
+            display_rdap_result(rdap_result)
+
+        else:
+            print(
+                "\n[*] RDAP analysis skipped: "
+                "IP address is not publicly routable."
+            )
+
+    elif result.target_type == TargetType.ASN:
+        print("\n[*] Starting ASN RDAP analysis...")
+
+        with ASNLookup() as client:
+            asn_result = client.lookup(result.asn)
+
+        display_asn_result(asn_result)
 
     print("\n" + "=" * 50)
     print("TARTARNET ANALYSIS COMPLETED")
