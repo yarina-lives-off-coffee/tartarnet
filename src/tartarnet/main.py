@@ -9,6 +9,7 @@ from tartarnet.core.validator import (
 )
 from tartarnet.dns.resolver import DNSResolver
 from tartarnet.rdap.client import RDAPClient
+from tartarnet.whois import WHOISClient
 
 
 def display_validation_result(result) -> None:
@@ -50,6 +51,66 @@ def display_dns_results(results: dict) -> None:
             print(f"  {record}")
 
         print(f"  Response time: {result.response_time_ms:.2f} ms")
+
+
+def display_whois_result(result) -> None:
+    print("\n" + "=" * 50)
+    print("WHOIS DOMAIN INTELLIGENCE")
+    print("=" * 50)
+
+    if not result.success:
+        print(f"Lookup failed: {result.error}")
+        return
+
+    print(f"Domain: {result.query}")
+    print(f"WHOIS server: {result.server or 'Not available'}")
+
+    fields = result.fields
+
+    field_mapping = {
+        "Registrar": ["registrar"],
+        "Creation date": [
+            "creation date",
+            "created",
+            "created on",
+            "registration time",
+        ],
+        "Expiration date": [
+            "registry expiry date",
+            "expiration date",
+            "expiry date",
+            "paid-till",
+        ],
+        "Updated date": [
+            "updated date",
+            "last updated on",
+            "last modified",
+        ],
+        "Registrant country": [
+            "registrant country",
+        ],
+        "Domain status": [
+            "domain status",
+        ],
+        "Name server": [
+            "name server",
+            "nserver",
+        ],
+    }
+
+    for label, keys in field_mapping.items():
+        values = []
+
+        for key in keys:
+            values.extend(fields.get(key, []))
+
+        if values:
+            print(f"\n{label}:")
+
+            for value in dict.fromkeys(values):
+                print(f"  {value}")
+
+    print(f"\nResponse time: {result.response_time_ms:.2f} ms")
 
 
 def display_rdap_result(result) -> None:
@@ -152,8 +213,14 @@ def main() -> None:
 
         display_dns_results(dns_results)
 
-        print("\n[*] DNS analysis completed.")
+        print("\n[*] Starting WHOIS analysis...")
 
+        with WHOISClient() as client:
+            whois_result = client.lookup(result.target)
+
+        display_whois_result(whois_result)
+
+        print("\n[*] Domain analysis completed.")
 
     elif result.target_type in (TargetType.IPV4, TargetType.IPV6):
         if result.classification == IPClassification.PUBLIC:
@@ -191,13 +258,18 @@ def main() -> None:
                 "IP address is not publicly routable."
             )
 
+
     elif result.target_type == TargetType.ASN:
-        print("\n[*] Starting ASN RDAP analysis...")
+        if result.asn is not None:
+            print("\n[*] Starting ASN RDAP analysis...")
 
-        with ASNLookup() as client:
-            asn_result = client.lookup(result.asn)
+            with ASNLookup() as client:
+                asn_result = client.lookup(result.asn)
 
-        display_asn_result(asn_result)
+            display_asn_result(asn_result)
+
+        else:
+            print("\n[!] ASN analysis aborted: ASN value is unavailable.")
 
     print("\n" + "=" * 50)
     print("TARTARNET ANALYSIS COMPLETED")
