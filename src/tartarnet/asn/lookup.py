@@ -7,6 +7,8 @@ from urllib.parse import quote
 
 import httpx
 
+from tartarnet.core.bootstrap import fetch_bootstrap_document
+
 IANA_ASN_BOOTSTRAP_URL = "https://data.iana.org/rdap/asn.json"
 
 USER_AGENT = "Tartarnet/0.1.0"
@@ -199,8 +201,6 @@ class ASNLookup:
             if not isinstance(ranges, list) or not isinstance(servers, list):
                 continue
 
-            ranges, servers = entry
-
             valid_servers = [
                 server
                 for server in servers
@@ -264,18 +264,10 @@ class ASNLookup:
         if self._bootstrap_cache is not None:
             return self._bootstrap_cache
 
-        response = self._client.get(IANA_ASN_BOOTSTRAP_URL)
-        response.raise_for_status()
-
-        data = response.json()
-
-        if not isinstance(data, dict):
-            raise ValueError("IANA bootstrap response must be a JSON object")
-
-        services = data.get("services")
-
-        if not isinstance(services, list):
-            raise ValueError("Invalid IANA bootstrap: missing services list")
+        data = fetch_bootstrap_document(
+            self._client,
+            IANA_ASN_BOOTSTRAP_URL,
+        )
 
         self._bootstrap_cache = data
         return data

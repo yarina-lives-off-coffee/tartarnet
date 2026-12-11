@@ -9,6 +9,8 @@ from urllib.parse import quote
 
 import httpx
 
+from tartarnet.core.bootstrap import fetch_bootstrap_document
+
 IANA_BOOTSTRAP_URLS = {
     4: "https://data.iana.org/rdap/ipv4.json",
     6: "https://data.iana.org/rdap/ipv6.json",
@@ -194,19 +196,10 @@ class RDAPClient:
         if ip_version in self._bootstrap_cache:
             return self._bootstrap_cache[ip_version]
 
-        url = IANA_BOOTSTRAP_URLS[ip_version]
-        response = self._client.get(url)
-        response.raise_for_status()
-
-        data = response.json()
-
-        if not isinstance(data, dict):
-            raise ValueError("IANA bootstrap response must be a JSON object")
-
-        services = data.get("services")
-
-        if not isinstance(services, list):
-            raise ValueError("Invalid IANA bootstrap: missing services list")
+        data = fetch_bootstrap_document(
+            self._client,
+            IANA_BOOTSTRAP_URLS[ip_version],
+        )
 
         self._bootstrap_cache[ip_version] = data
         return data
