@@ -13,6 +13,7 @@ SUPPORTED_RECORD_TYPES = (
     "NS",
     "TXT",
     "CNAME",
+    "PTR",
 )
 
 
@@ -28,11 +29,12 @@ class DNSResult:
 
 class DNSResolver:
     def __init__(
-            self,
-            config: DNSConfig | None = None,
-            *,
-            timeout: float | None = None,
-            nameservers: list[str] | None = None,
+        self,
+        config: DNSConfig | None = None,
+        *,
+        timeout: float | None = None,
+        nameservers: list[str] | None = None,
+        resolver: dns.resolver.Resolver | None = None,
     ) -> None:
         dns_config = config or DNSConfig()
 
@@ -41,7 +43,8 @@ class DNSResolver:
         )
 
         effective_nameservers = (
-            nameservers if nameservers is not None
+            nameservers
+            if nameservers is not None
             else dns_config.nameservers
         )
 
@@ -53,10 +56,13 @@ class DNSResolver:
 
         self.record_types = dns_config.record_types
 
-        self.resolver = dns.resolver.Resolver(configure=False)
-        self.resolver.timeout = effective_timeout
-        self.resolver.lifetime = effective_timeout
-        self.resolver.nameservers = list(effective_nameservers)
+        if resolver is not None:
+            self.resolver = resolver
+        else:
+            self.resolver = dns.resolver.Resolver(configure=False)
+            self.resolver.timeout = effective_timeout
+            self.resolver.lifetime = effective_timeout
+            self.resolver.nameservers = list(effective_nameservers)
 
     def resolve(
         self,
@@ -89,7 +95,7 @@ class DNSResolver:
             )
 
             records = tuple(
-                record.to_text()
+                self._format_record(record, normalized_type)
                 for record in answer
             )
 
@@ -98,9 +104,7 @@ class DNSResolver:
                 record_type=normalized_type,
                 records=records,
                 success=True,
-                response_time_ms=(
-                    perf_counter() - start_time
-                ) * 1000,
+                response_time_ms=self._elapsed_ms(start_time),
             )
 
         except dns.resolver.NoAnswer:
@@ -109,9 +113,7 @@ class DNSResolver:
                 record_type=normalized_type,
                 records=(),
                 success=True,
-                response_time_ms=(
-                    perf_counter() - start_time
-                ) * 1000,
+                response_time_ms=self._elapsed_ms(start_time),
             )
 
         except dns.resolver.NXDOMAIN:
@@ -120,7 +122,7 @@ class DNSResolver:
         except dns.resolver.NoNameservers:
             error = "no nameservers available"
 
-        except dns.resolver.LifetimeTimeout:
+        except dns.exception.Timeout:
             error = "DNS query timed out"
 
         except dns.exception.DNSException as exc:
@@ -134,20 +136,41 @@ class DNSResolver:
             record_type=normalized_type,
             records=(),
             success=False,
-            response_time_ms=(
-                perf_counter() - start_time
-            ) * 1000,
+            response_time_ms=self._elapsed_ms(start_time),
             error=error,
         )
 
+    @staticmethod
+    def _format_record(
+            record: dns.rdtypes.ANY.TXT.TXT,
+            record_type: str,
+    ) -> str:
+        if record_type == "TXT":
+            strings = getattr(record, "strings", None)
+
+            if strings is not None:
+                return b"".join(strings).decode(
+                    "utf-8",
+                    errors="replace",
+                )
+
+        return record.to_text()
+
     def resolve_all(
-            self,
-            domain: str,
+        self,
+        domain: str,
     ) -> dict[str, DNSResult]:
         return {
             record_type: self.resolve(domain, record_type)
             for record_type in self.record_types
         }
+
+    @staticmethod
+    def _elapsed_ms(start_time: float) -> float:
+        return round(
+            (perf_counter() - start_time) * 1000,
+            2,
+        )
 
     @staticmethod
     def _failure(
