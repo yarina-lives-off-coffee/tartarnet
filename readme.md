@@ -1,10 +1,10 @@
 # **tartarnet**
 
-tartarnet is a network intelligence and infrastructure analysis platform designed to collect, validate, and analyze network-related information through DNS, RDAP, and external network intelligence APIs.
+tartarnet is a Python-based network intelligence and infrastructure analysis platform designed to collect, validate, and analyze network-related information through DNS, RDAP, and external network intelligence APIs.
 
 i'm just a girl and i like building things myself and learning by doing.
 
-the project integrates RDAP services for IP address and ASN registration data, and the RIPEstat REST API for BGP routing information, providing insights into IP addresses, domains, network infrastructure, and routing relationships through a modular and extensible architecture.
+the project integrates DNS resolution, RDAP services for IP address and ASN registration data, the RIPEstat REST API for BGP routing information, and DNS security analysis capabilities, providing insights into network infrastructure, routing relationships, and domain security through a modular and extensible architecture.
 
 ## **current features**
 
@@ -27,6 +27,10 @@ asn registration lookup, iana asn bootstrap discovery, as-number normalization, 
 ### *bgp intelligence*
 
 bgp prefix lookup through ripestat, ipv4 and ipv6 prefix discovery, origin asn identification, routing information retrieval, http response status and error handling.
+
+### *dns security analysis*
+
+dedicated security models for SPF, DMARC, DKIM and DNSSEC, structured DNS security reports, SPF record parsing, SPF mechanism evaluation, DNS-based policy evaluation, lookup tracking and evaluation state management.
 
 ### *command-line interface*
 
@@ -85,11 +89,9 @@ run code quality checks with:
 ruff check .
 ```
 
-current test status:
+latest test status:
 
-- 156 tests passed
-- ruff ok
-- debugged ok
+- 342 tests ok
 
 ## **development roadmap**
 
@@ -108,6 +110,11 @@ current test status:
 - [x] bgp prefix and origin asn lookup through ripestat
 - [x] interactive command-line interface
 - [x] configuration and automated tests
+- [x] dns security data models
+- [x] spf record parsing and evaluation
+- [ ] dmarc record parsing and validation
+- [ ] dkim analysis
+- [ ] dnssec validation
 - [ ] geolocation intelligence
 - [ ] threat intelligence integrations
 - [ ] json export and structured reporting
@@ -119,7 +126,7 @@ current test status:
 
 ## **project goals**
 
-tartarnet is being developed as a modular platform with an emphasis on network intelligence, infrastructure visibility, automation, security analysis, api integrations, and scalable backend architecture.
+tartarnet is being developed as a modular platform with an emphasis on network intelligence, infrastructure visibility, dns security, automation, security analysis, api integrations, and scalable backend architecture.
 
 ## **license**
 
